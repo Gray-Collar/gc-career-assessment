@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Gray Collar Career Assessment: discover skilled careers that match your strengths, preferences, and goals.">
+<title>Gray Collar Career Assessment</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Open Sans', 'Segoe UI', system-ui, -apple-system, sans-serif; background: #f5f6f8; color: #1a1a2e; }
+
+  /* Layout */
+  .app { display: flex; min-height: 100vh; }
+  .quiz-panel { flex: 0 0 66.67%; max-width: 66.67%; overflow-y: auto; padding: 32px 40px 80px 40px; }
+  .sidebar { flex: 0 0 33.33%; max-width: 33.33%; background: #1e2a3a; color: #c8d6e5; position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 32px 24px; }
+
+  /* Header */
+  .quiz-header { margin-bottom: 32px; border-bottom: 3px solid #E8792B; padding-bottom: 20px; }
+  .quiz-header h1 { font-size: 22px; color: #1a1a2e; font-weight: 700; font-family: 'Montserrat', sans-serif; margin-bottom: 4px; }
+  .quiz-header .subtitle { font-size: 13px; color: #6b7280; }
+
+  /* Progress */
+  .progress-bar { background: #e5e7eb; border-radius: 8px; height: 8px; margin-bottom: 24px; overflow: hidden; }
+  .progress-fill { background: linear-gradient(90deg, #E8792B, #d4621a); height: 100%; border-radius: 8px; transition: width 0.4s ease; }
+  .progress-label { font-size: 12px; color: #6b7280; margin-bottom: 6px; }
+
+  /* Section nav */
+  .section-nav { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 28px; }
+  .section-btn { padding: 6px 14px; border-radius: 20px; border: 1.5px solid #d1d5db; background: white; font-size: 12px; color: #4b5563; cursor: pointer; transition: all 0.2s; }
+  .section-btn:hover { border-color: #E8792B; color: #E8792B; }
+  .section-btn.active { background: #E8792B; color: white; border-color: #E8792B; }
+  .section-btn.completed { background: #d1fae5; color: #065f46; border-color: #6ee7b7; }
+
+  /* Question cards */
+  .section-block { display: none; }
+  .section-block.active { display: block; }
+  .section-title { font-size: 18px; font-weight: 700; color: #1a1a2e; font-family: 'Montserrat', sans-serif; margin-bottom: 4px; }
+  .section-desc { font-size: 13px; color: #6b7280; margin-bottom: 20px; }
+
+  .question-card { background: white; border-radius: 10px; padding: 20px 24px; margin-bottom: 14px; border: 2px solid transparent; cursor: pointer; transition: all 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+  .question-card:hover { border-color: #E8792B; box-shadow: 0 2px 8px rgba(232,121,43,0.12); }
+  .question-card.selected { border-color: #E8792B; background: #fff8f3; }
+  .question-id { font-size: 11px; font-weight: 600; color: #E8792B; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .question-text { font-size: 14px; color: #1a1a2e; line-height: 1.5; margin-bottom: 12px; }
+  .question-scale { font-size: 12px; color: #9ca3af; font-style: italic; }
+
+  /* Likert scale UI */
+  .likert-row { display: flex; align-items: center; gap: 0; margin-top: 10px; }
+  .likert-anchor { font-size: 11px; color: #6b7280; flex: 0 0 auto; max-width: 120px; line-height: 1.3; }
+  .likert-anchor.left { text-align: right; padding-right: 10px; }
+  .likert-anchor.right { text-align: left; padding-left: 10px; }
+  .likert-dots { display: flex; gap: 12px; flex: 1; justify-content: center; }
+  .likert-dot { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #d1d5db; background: white; cursor: pointer; transition: all 0.15s; position: relative; }
+  .likert-dot:hover { border-color: #E8792B; transform: scale(1.1); }
+  .likert-dot.filled { background: #E8792B; border-color: #E8792B; }
+  .likert-num { font-size: 10px; color: #9ca3af; text-align: center; margin-top: 2px; }
+
+  /* Scenario cards */
+  .scenario-stem { font-size: 14px; color: #1a1a2e; line-height: 1.6; margin-bottom: 14px; font-style: italic; background: #f0f4f8; padding: 14px 16px; border-radius: 8px; border-left: 3px solid #E8792B; }
+  .scenario-prompt { font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 10px; }
+  .scenario-option { display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px; border-radius: 8px; margin-bottom: 6px; cursor: pointer; transition: background 0.15s; border: 1.5px solid transparent; }
+  .scenario-option:hover { background: #fff8f3; border-color: #E8792B; }
+  .scenario-option.chosen { background: #fff1e6; border-color: #E8792B; }
+  .option-letter { font-weight: 700; color: #E8792B; font-size: 14px; flex-shrink: 0; width: 20px; }
+  .option-text { font-size: 13px; color: #374151; line-height: 1.5; }
+  .option-tag { font-size: 10px; color: #9ca3af; margin-left: 4px; }
+
+  /* Forced choice */
+  .fc-pair { display: flex; gap: 12px; margin-top: 10px; }
+  .fc-choice { flex: 1; padding: 14px 16px; border-radius: 10px; border: 2px solid #e5e7eb; background: white; cursor: pointer; transition: all 0.2s; text-align: center; }
+  .fc-choice:hover { border-color: #E8792B; background: #fff8f3; }
+  .fc-choice.picked { border-color: #E8792B; background: #fff1e6; }
+  .fc-choice .fc-label { font-size: 11px; font-weight: 700; color: #E8792B; margin-bottom: 6px; }
+  .fc-choice .fc-text { font-size: 13px; color: #374151; line-height: 1.5; }
+
+  /* Ranking */
+  .rank-item { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: white; border-radius: 8px; margin-bottom: 8px; border: 1.5px solid #e5e7eb; cursor: grab; transition: all 0.15s; }
+  .rank-item:hover { border-color: #E8792B; }
+  .rank-num { font-size: 18px; font-weight: 700; color: #E8792B; width: 28px; text-align: center; }
+  .rank-text { font-size: 13px; color: #374151; line-height: 1.5; flex: 1; }
+  .rank-arrows { display: flex; flex-direction: column; gap: 2px; }
+  .rank-arrows button { background: none; border: 1px solid #d1d5db; border-radius: 4px; width: 24px; height: 20px; cursor: pointer; font-size: 10px; color: #6b7280; transition: all 0.15s; }
+  .rank-arrows button:hover { background: #E8792B; color: white; border-color: #E8792B; }
+
+  /* Navigation */
+  .nav-row { display: flex; justify-content: space-between; margin-top: 28px; padding-top: 20px; border-top: 1px solid #e5e7eb; }
+  .nav-btn { padding: 10px 24px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; border: none; }
+  .nav-btn.prev { background: #e5e7eb; color: #374151; }
+  .nav-btn.prev:hover { background: #d1d5db; }
+  .nav-btn.next { background: #E8792B; color: white; }
+  .nav-btn.next:hover { background: #d4621a; }
+
+  /* Sidebar */
+  .sidebar-header { margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+  .sidebar-header h2 { font-size: 16px; color: #f0f4f8; font-weight: 700; font-family: 'Montserrat', sans-serif; margin-bottom: 4px; }
+  .sidebar-header p { font-size: 12px; color: #8899aa; }
+
+  .sidebar-content { transition: opacity 0.2s; }
+  .sidebar-dim-name { font-size: 15px; font-weight: 700; color: #E8792B; margin-bottom: 8px; }
+  .sidebar-section { margin-bottom: 20px; }
+  .sidebar-section h4 { font-size: 12px; font-weight: 600; color: #8899aa; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; }
+  .sidebar-section p { font-size: 13px; color: #c8d6e5; line-height: 1.6; }
+  .sidebar-tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; margin-right: 4px; margin-bottom: 4px; }
+  .tag-conditions { background: rgba(232,121,43,0.15); color: #E8792B; }
+  .tag-meaning { background: rgba(99,179,237,0.15); color: #63b3ed; }
+  .tag-place { background: rgba(104,211,145,0.15); color: #68d391; }
+
+  .sidebar-rubric { margin-top: 12px; }
+  .rubric-band { padding: 8px 12px; border-radius: 6px; margin-bottom: 6px; font-size: 12px; line-height: 1.5; }
+  .rubric-low { background: rgba(255,255,255,0.04); }
+  .rubric-mid { background: rgba(255,255,255,0.07); }
+  .rubric-high { background: rgba(255,255,255,0.10); }
+  .rubric-label { font-weight: 700; color: #f0f4f8; }
+
+  .sidebar-db { margin-top: 10px; padding: 8px 12px; background: rgba(255,255,255,0.04); border-radius: 6px; font-family: 'Consolas', monospace; font-size: 11px; color: #8899aa; }
+
+  .sidebar-empty { text-align: center; padding: 40px 20px; }
+  .sidebar-empty .icon { font-size: 36px; margin-bottom: 12px; opacity: 0.3; }
+  .sidebar-empty p { font-size: 13px; color: #8899aa; line-height: 1.6; }
+
+  /* Reverse code badge */
+  .reverse-badge { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 600; background: rgba(239,68,68,0.1); color: #ef4444; margin-left: 6px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- QUIZ PANEL (2/3) -->
+  <div class="quiz-panel" id="quizPanel">
+    <div class="quiz-header">
+      <h1>Gray Collar Career Assessment</h1>
+      <div class="subtitle">Discover the careers that match who you are</div>
+    </div>
+
+    <div class="progress-label"><span id="progressText">Section 1 of 9</span></div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width: 11%"></div></div>
+
+    <div class="section-nav" id="sectionNav"></div>
+
+    <!-- Sections injected by JS -->
+    <div id="sectionsContainer"></div>
+
+    <div class="nav-row">
+      <button class="nav-btn prev" id="prevBtn" onclick="navigate(-1)">Previous</button>
+      <button class="nav-btn next" id="nextBtn" onclick="navigate(1)">Next Section</button>
+    </div>
+  </div>
+
+  <!-- SIDEBAR (1/3) -->
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <h2>What This Measures</h2>
+      <p>Click any question to see what it captures and how it feeds career matching.</p>
+    </div>
+    <div class="sidebar-content" id="sidebarContent">
+      <div class="sidebar-empty">
+        <div class="icon">&#9776;</div>
+        <p>Select a question on the left to see its dimension, scoring logic, and how it maps to career matching.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const SECTIONS = [
+  {
+    id: "block1", title: "Block 1: Physical Engagement + Work Environment",
+    desc: "Concrete, easy warm-up. How physical and where?",
+    type: "likert",
+    questions: [
+      { id:"Q1.1", dim:"D1", text:"At the end of a good workday, I want to feel like I worked my body, not just my mind.", low:"Strongly disagree", high:"Strongly agree" },
+      { id:"Q1.2", dim:"D1", text:"I would be frustrated if most of my day was spent sitting at a desk or workstation.", low:"Strongly disagree", high:"Strongly agree" },
+      { id:"Q1.3", dim:"D1", text:"How often have you done physical work (lifting, standing for hours, working with tools) and found it satisfying?", low:"Never or rarely", high:"Regularly and it suited me" },
+      { id:"Q1.4", dim:"D1", text:"Think about a job where you'd be on your feet or using your hands most of the shift. How does that sound?", low:"I would not enjoy that", high:"That sounds like exactly what I want" },
+      { id:"Q3.1", dim:"D3", text:"I would prefer a job where I am outdoors or moving between locations rather than working in one indoor space all day.", low:"Strongly disagree", high:"Strongly agree" },
+      { id:"Q3.2", dim:"D3", text:"Working in a shop, lab, clinic, or office building every day would feel right to me.", low:"Strongly disagree", high:"Strongly agree", reverse:true },
+      { id:"Q3.3", dim:"D3", text:"Think about work where you are driving to different locations daily, dealing with whatever conditions you find. How does that sound?", low:"Not appealing; I prefer stability", high:"That sounds ideal" },
+      { id:"Q3.4", dim:"D3", text:"In past jobs or experiences, when you worked outside or in varying environments, how did that feel?", low:"I preferred to be indoors", high:"I preferred being outside or on the move" },
+    ]
+  },
+  {
+    id: "breakA", title: "Format Break A: Scenarios",
+    desc: "Narrative scenarios measuring meaning/motivation. Different cognitive task from Likert scales.",
+    type: "scenario",
+    questions: [
+      { id:"SA-1", text:"You are a technician who just spent three hours diagnosing an intermittent electrical fault that two other techs could not find. The system is back up and running.", prompt:"What is the best part of this situation?",
+        options:[
+          {letter:"a", text:"The facility staff can get back to work safely.", tag:"M1: Prosocial"},
+          {letter:"b", text:"I figured out what nobody else could.", tag:"M3: Challenge"},
+          {letter:"c", text:"The system works perfectly now.", tag:"M2: Tangible Completion"},
+          {letter:"d", text:"My diagnosis was clean and methodical.", tag:"M4: Craft Pride"},
+        ]},
+      { id:"SA-2", text:"You work at a water treatment plant. Your shift was uneventful. Every reading was in range. Nothing broke. The water that went out to 200,000 people today was clean and safe.", prompt:"How do you feel about this day?",
+        options:[
+          {letter:"a", text:"Bored. I need more challenge than this.", tag:"M3: Challenge (neg)"},
+          {letter:"b", text:"Satisfied. Those 200,000 people matter even if they never know my name.", tag:"M1: Prosocial/Systemic"},
+          {letter:"c", text:"Fine. It was a steady day and I will get the same paycheck whether it is exciting or not.", tag:"M5: Security"},
+          {letter:"d", text:"Good. I ran my checks precisely and everything was right.", tag:"M4: Craft Pride"},
+        ]},
+      { id:"SA-3", text:"You are a finish carpenter. You just completed a built-in bookcase for a client's home library. It took three days. The joints are tight, the finish is smooth, and it fits the space perfectly.", prompt:"What matters most to you about this?",
+        options:[
+          {letter:"a", text:"The client is going to love it. Their home is better because of my work.", tag:"M1: Prosocial/Direct"},
+          {letter:"b", text:"I built this from raw lumber to finished piece. Start to finish, it is mine.", tag:"M2: Tangible Completion"},
+          {letter:"c", text:"The joints are tight and the finish is smooth. That is what good work looks like.", tag:"M4: Craft Pride"},
+          {letter:"d", text:"I had to solve two tricky fitting problems where the walls were not square.", tag:"M3: Challenge"},
+        ]},
+      { id:"SA-4", text:"You are a home health aide. One of your regular patients, who has been recovering from hip surgery, walked to the mailbox and back today for the first time. You have been working with them for six weeks.", prompt:"What is the best part of this?",
+        options:[
+          {letter:"a", text:"Seeing them get better. This is why I do this work.", tag:"M1: Prosocial/Direct"},
+          {letter:"b", text:"Six weeks of consistent, careful work led to this result.", tag:"M2: Tangible Completion"},
+          {letter:"c", text:"I followed the PT's protocol precisely and adapted it well for this patient.", tag:"M4: Craft Pride"},
+          {letter:"d", text:"This was a hard case and I was not sure this day would come.", tag:"M3: Challenge"},
+        ]},
+    ]
+  },
+  {
+    id: "block2", title: "Block 2: People Centrality + Autonomy",
+    desc: "Longest Likert block, but follows a format change so attention is reset.",
+    type: "likert",
+    questions: [
+      { id:"Q4.1", dim:"D4", text:"My ideal job involves directly helping, serving, or working with people (customers, patients, clients) as a big part of what I do every day.", low:"Strongly disagree", high:"Strongly agree", axis:"Client contact" },
+      { id:"Q4.2", dim:"D4", text:"I would rather spend most of my day working on equipment or systems than working face-to-face with people.", low:"Strongly disagree", high:"Strongly agree", reverse:true, axis:"Client contact" },
+      { id:"Q4.3", dim:"D4", text:"I do my best work as part of a crew or team where we depend on each other, rather than handling everything on my own.", low:"Strongly disagree", high:"Strongly agree", axis:"Collaboration" },
+      { id:"Q4.4", dim:"D4", text:"I prefer a busy, active workplace with people around me rather than a quiet space where I am mostly on my own.", low:"Strongly disagree", high:"Strongly agree", axis:"Density" },
+      { id:"Q4.5", dim:"D4", text:"When you think about past jobs where you helped someone directly (a customer, a patient, a student), how did that feel?", low:"That was the stressful part I wanted to avoid", high:"That was the most rewarding part", axis:"Client contact" },
+      { id:"Q4.6", dim:"D4", text:"I like the experience of helping people through something difficult: a health issue, a recovery, a life transition: and the relationship we have matters as much to me as the outcome.", low:"Strongly disagree", high:"Strongly agree", axis:"Care orientation" },
+      { id:"Q5.1", dim:"D5", text:"I work better when I have a clear set of steps to follow rather than figuring out my own method.", low:"Strongly disagree", high:"Strongly agree", reverse:true },
+      { id:"Q5.2", dim:"D5", text:"I prefer jobs where I can decide for myself how to get the work done, as long as the result is good.", low:"Strongly disagree", high:"Strongly agree" },
+      { id:"Q5.3", dim:"D5", text:"When you have had a boss or supervisor check your work closely and often, how did that feel?", low:"That was exactly what I needed", high:"That was frustrating; I prefer to work independently" },
+      { id:"Q5.4", dim:"D5", text:"Think about a job where you mostly manage your own schedule and approach with minimal supervision. How does that sound?", low:"That would feel unsupported or risky", high:"That sounds like the right way to work" },
+    ]
+  },
+  {
+    id: "breakB", title: "Format Break B: Forced-Choice Pairs",
+    desc: "Quick A/B comparisons measuring relative priority of meaning drivers. Each takes 5-10 seconds.",
+    type: "forced-choice",
+    questions: [
+      { id:"FC-1", prompt:"Which matters more to you in a job?", a:"Knowing my work directly helped someone through a hard time.", b:"Seeing a finished product that I built from start to finish.", tagA:"M1: Prosocial", tagB:"M2: Tangible Completion" },
+      { id:"FC-2", prompt:"Which matters more to you?", a:"Solving a problem that had everyone else stumped.", b:"Doing precise, high-quality work that meets my own standards.", tagA:"M3: Challenge", tagB:"M4: Craft Pride" },
+      { id:"FC-3", prompt:"Which matters more to you?", a:"A steady paycheck and solid benefits I can count on.", b:"Knowing that thousands of people are safer because of the work I do.", tagA:"M5: Security", tagB:"M1: Prosocial/Systemic" },
+      { id:"FC-4", prompt:"Which matters more to you?", a:"Getting measurably better at my craft every year.", b:"A job where every day is a new problem I have not seen before.", tagA:"M3: Depth Mastery", tagB:"M3: Novelty Challenge" },
+      { id:"FC-5", prompt:"Which matters more to you?", a:"Finishing a job and being able to point at it and say, 'I did that.'", b:"Job security that lets me sleep at night without worrying about layoffs.", tagA:"M2: Tangible Completion", tagB:"M5: Security" },
+      { id:"FC-6", prompt:"Which matters more to you?", a:"Working so precisely that someone who knows the trade would recognize the quality.", b:"Seeing the look on someone's face when you have fixed their problem.", tagA:"M4: Craft Pride", tagB:"M1: Prosocial/Direct" },
+      { id:"FC-7", prompt:"Which matters more to you?", a:"Taking on a project that is harder than anything I have done before.", b:"Providing for my family with a career that is not going anywhere.", tagA:"M3: Challenge", tagB:"M5: Security" },
+      { id:"FC-8", prompt:"Which matters more to you?", a:"Owning the whole job from start to finish, not just my piece of it.", b:"Being recognized as one of the best at what I do.", tagA:"M2: Cycle Ownership", tagB:"M4: Craft Pride" },
+    ]
+  },
+  {
+    id: "block3", title: "Block 3: Work Variability + Technical Depth",
+    desc: "9 Likert items on daily variety and technical appetite.",
+    type: "likert",
+    questions: [
+      { id:"Q6.1", dim:"D6", text:"I get bored doing the same type of task repeatedly, even if I am good at it.", low:"Strongly disagree", high:"Strongly agree" },
+      { id:"Q6.2", dim:"D6", text:"I prefer a job where I know what to expect each day rather than one where each day brings something different.", low:"Strongly disagree", high:"Strongly agree", reverse:true },
+      { id:"Q6.3", dim:"D6", text:"In past jobs, how did you feel when an unexpected problem came up that you had not seen before?", low:"Stressed; I prefer handling what I know", high:"Energized; I like having something new to figure out" },
+      { id:"Q6.4", dim:"D6", text:"Think about a job where your tasks are almost identical every day but you get very good at them. How does that sound?", low:"That sounds like it would get stale", high:"That sounds satisfying; mastery through consistency", reverse:true },
+      { id:"Q2.1", dim:"D2", text:"When something breaks or stops working, my first instinct is to figure out why, not just call for help.", low:"Strongly disagree", high:"Strongly agree" },
+      { id:"Q2.2", dim:"D2", text:"I would enjoy a job that requires learning specialized equipment, complex procedures, or technical certifications.", low:"Strongly disagree", high:"Strongly agree" },
+      { id:"Q2.3", dim:"D2", text:"How do you feel about the idea of spending months or years learning to master a specialized technical skill?", low:"That sounds like too much for me", high:"That is exactly the kind of challenge I want" },
+      { id:"Q2.4", dim:"D2", text:"When you have worked with tools, machines, or technical systems in the past, how often did you want to understand them better?", low:"Not often; I just needed to use them", high:"Often; I wanted to know exactly how they worked" },
+      { id:"Q2.5", dim:"D2", text:"I enjoy troubleshooting, even when it takes a while to find the answer.", low:"Strongly disagree", high:"Strongly agree" },
+    ]
+  },
+  {
+    id: "breakC", title: "Format Break C: Ranking Exercise",
+    desc: "Capstone for meaning/motivation data. Rank 5 workday descriptions best to worst.",
+    type: "ranking",
+    questions: [
+      { id:"RK-1", prompt:"Put these in order from the workday that sounds best to you (top) to the one that sounds least like what you want (bottom):",
+        items:[
+          {text:"I helped someone through something difficult today, and they are better off because I was there.", tag:"M1: Prosocial Impact"},
+          {text:"I built something real today. I can point at it and say, that is my work.", tag:"M2: Tangible Completion"},
+          {text:"I solved a problem today that took everything I know, and I got it.", tag:"M3: Challenge/Mastery"},
+          {text:"I did precise, careful work all day, and every piece of it was done right.", tag:"M4: Craft Pride"},
+          {text:"I had a steady, predictable day. My check will be the same, my benefits are solid, and my family is taken care of.", tag:"M5: Security/Stability"},
+        ]}
+    ]
+  },
+  {
+    id: "block4", title: "Block 4: Advancement Drive + Risk/Pace",
+    desc: "Final Likert block. Where do you want to be in 10 years, and how much pressure is good?",
+    type: "likert",
+    questions: [
+      { id:"Q7.1", dim:"D7", text:"In 10 years, I want to be the most skilled person in my field, even if that means staying in a hands-on role without managing others.", low:"Strongly disagree", high:"Strongly agree", reverse:true },
+      { id:"Q7.2", dim:"D7", text:"I want a career with a clear path toward managing a team or running my own business eventually.", low:"Strongly disagree", high:"Strongly agree" },
+      { id:"Q7.3", dim:"D7", text:"If you could be the absolute best at what you do and earn the top wage in your field, but never become a supervisor, how would you feel about that?", low:"Frustrated; I want more than that", high:"That sounds like success to me", reverse:true },
+      { id:"Q7.4", dim:"D7", text:"I want to grow into a role with more responsibility for other people, not just for my own work.", low:"Strongly disagree", high:"Strongly agree" },
+      { id:"Q8.1", dim:"D8", text:"I do some of my best work when there is urgency and real consequences if I get it wrong.", low:"Strongly disagree", high:"Strongly agree" },
+      { id:"Q8.2", dim:"D8", text:"Jobs where mistakes have serious consequences: whether that is a physical hazard, a patient safety issue, or a high-pressure emergency: concern me enough that I would avoid them.", low:"Strongly disagree", high:"Strongly agree", reverse:true },
+      { id:"Q8.3", dim:"D8", text:"Think about a job where something could go seriously wrong if you make a mistake, and the pace is often fast. How does that sound?", low:"That sounds stressful; I prefer lower-stakes work", high:"That sounds like real work with real weight to it" },
+      { id:"Q8.4", dim:"D8", text:"I would be drawn to a job where the stakes are high: whether that is emergency services, surgical work, high-voltage electrical, structural construction, or critical patient care.", low:"Strongly disagree", high:"Strongly agree" },
+    ]
+  },
+  {
+    id: "module5", title: "Module 5: Place Attachment and Mobility",
+    desc: "Structured categorical questions (not Likert). Hard filters for the matching algorithm.",
+    type: "place",
+    questions: [
+      { id:"PA-1", text:"Are you open to relocating for the right career, or do you need to stay close to where you are now?", options:["I need to stay local","I could move within my region","I am open to relocating anywhere for the right opportunity"] },
+      { id:"PA-2", text:"How do you feel about travel as part of the job?", options:["I want to work at the same location every day","I am fine driving to different local job sites","I would do regional travel with a home base","I am open to extended travel, away from home for days or weeks"] },
+      { id:"PA-3", text:"If you said you would travel, is that something you would want long-term, or more of a means to an end?", options:["Long-term: I like being on the move","Temporary: I would do it for the money or experience, then settle","Not applicable: I do not want to travel"] },
+      { id:"PA-4", text:"How important is it that this career is available where you currently live?", options:["Essential: I am not moving","Important but I have some flexibility","Not important: I will go where the work is"] },
+    ]
+  },
+  {
+    id: "summary", title: "Assessment Complete",
+    desc: "All sections reviewed.",
+    type: "summary",
+    questions: []
+  }
+];
+
+const DIM_INFO = {
+  "D1": { name:"D1: Physical Engagement", tag:"conditions", db:"physicality_score", what:"How much physical activity, exertion, or hands-on labor does the person want in daily work?", why:"Physical engagement preference is the single strongest early-filter signal in gray-collar matching. A mismatch here eliminates broad swaths of otherwise-fitting careers regardless of interest or aptitude.", low:"Wants seated/bench work. Light activity fine; sustained exertion is not.", mid:"Comfortable on feet most of the day, moderate loads, active work. Not desk-bound, not seeking intense labor.", high:"Wants physically demanding work. Sitting all day would feel like a problem." },
+  "D2": { name:"D2: Technical Depth", tag:"conditions", db:"tech_intensity", what:"How much does the person want to engage with complex technical systems, specialized tools, precision instruments, or diagnostic reasoning?", why:"Technical depth separates general labor from skilled technical work. This is about appetite for mastery, not existing skill.", low:"Learn what is needed, not go deeper. Certification is fine; deep system mastery is not a goal.", mid:"Enjoys learning how things work. Comfortable acquiring certifications. Not the most technical person, but wants growing skill.", high:"Wants to go deep. Driven to understand systems, diagnose complex problems, achieve mastery." },
+  "D3": { name:"D3: Work Environment", tag:"conditions", db:"indoor_outdoor_ratio", what:"Where does the person want to spend the majority of their working time? Indoor vs. outdoor, fixed vs. mobile.", why:"Work environment preference is a strong filter independent of technical interest. Someone who dislikes outdoor conditions will not sustain a field career even if the technical work appeals.", low:"Strongly prefers indoor, climate-controlled. Shops, labs, clinics, facilities.", mid:"Comfortable with a mix of indoor and outdoor or traveling between job sites.", high:"Wants to work outdoors, on job sites, or in field-based roles. Variable conditions are appealing." },
+  "D4": { name:"D4: People Centrality", tag:"conditions", db:"social_interaction_level", what:"How central does the person want human interaction to be? Captures four axes: density, collaboration, client contact, and care orientation.", why:"High people centrality in a low-social role leads to isolation. Low people centrality in a patient-facing role leads to burnout. The axis breakdown matters because team collaboration and client contact are different signals.", low:"Prefers working with equipment, materials, or systems. Solo or quiet conditions. Minimal interaction is a good day.", mid:"Comfortable with regular interaction but work is primarily technical. May prefer teams, or clients, or both in moderate doses.", high:"Wants people central to the work. Tight team, direct client/patient contact, or both." },
+  "D5": { name:"D5: Autonomy Preference", tag:"conditions", db:"autonomy_level", what:"How much does the person want to make their own decisions about how work gets done?", why:"High-autonomy person in a structured role will feel micromanaged. Low-autonomy person in a fully independent role will feel unsupported.", low:"Prefers clear procedures, defined steps, oversight. Structure is reassuring.", mid:"Comfortable with some procedures but exercises judgment regularly. Clear expectations on what, latitude on how.", high:"Wants to own the approach. Frequent oversight feels like interference. Judged on results." },
+  "D6": { name:"D6: Work Variability", tag:"conditions", db:"routine_vs_variety", what:"How much does the person want each day to differ from the last?", why:"High-variability person in a repetitive role will disengage. Low-variability person in an emergency/field role will find unpredictability exhausting.", low:"Prefers consistent, predictable work. Knowing what the day holds is a feature. Builds mastery through repetition.", mid:"Wants enough variety to stay engaged without chaos. Consistent base with occasional new problems.", high:"Needs variety and novelty. New problems, different sites, unpredictable situations make work interesting." },
+  "D7": { name:"D7: Advancement Drive", tag:"conditions", db:"leadership_ceiling", what:"What does career success look like in 10 years? Craft mastery vs. leadership/ownership.", why:"High-advancement person in a mastery-track career will hit a ceiling. Mastery-oriented person pushed toward management may feel pulled away from the work they love.", low:"Success means being excellent at the craft, earning best wage as a specialist. Leadership is not the goal.", mid:"Wants to advance into a lead/supervisory role while staying hands-on. More responsibility and pay over time.", high:"Wants management, ownership, or running their own operation. Growing past the technician role." },
+  "D8": { name:"D8: Risk and Pace Tolerance", tag:"conditions", db:"risk_pace_score (new)", what:"How comfortable with physical risk, high-stakes situations, or high-pace environments?", why:"This separates emergency services, high-hazard industrial, and surgical environments from calm, controlled settings. Not about bravery; about whether high-stakes feels energizing or draining.", low:"Prefers calm, controlled, low-hazard environments. Predictable pace over urgency-driven work.", mid:"Comfortable with some pressure and moderate risk. Can handle urgency without it becoming daily.", high:"Drawn to high-stakes, high-pace. Pressure and urgency are motivating. Physical risk is acceptable." },
+  "M1": { name:"M1: Prosocial Impact", tag:"meaning", db:"prosocial_direct, prosocial_systemic", what:"'My work matters to someone.' Satisfaction from knowing your work helps, protects, or improves life for others.", why:"Two sub-types: Direct impact (you see the person) and Systemic impact (you never see the beneficiary but thousands benefit). They feel different and match to different careers." },
+  "M2": { name:"M2: Tangible Completion", tag:"meaning", db:"task_completeness", what:"'I can see the finished result.' Satisfaction from producing a visible, concrete outcome.", why:"Sub-types: Physical creation (built something new), Problem resolution (was broken, now works), Cycle ownership (start to finish, not just a fragment)." },
+  "M3": { name:"M3: Challenge and Mastery", tag:"meaning", db:"challenge_novelty, challenge_depth", what:"'I overcame something hard.' Satisfaction from solving problems, building skill, getting measurably better.", why:"Sub-types: Novelty challenge (new problems constantly), Depth mastery (going deeper over years), Skill progression (leveling up, new certs). Novelty person in a depth career gets bored; depth person in constant-novelty feels scattered." },
+  "M4": { name:"M4: Craft Pride", tag:"meaning", db:"craft_ceiling", what:"'I did excellent work.' Satisfaction from quality itself, regardless of whether anyone notices.", why:"Distinct from challenge (you can pursue craft pride through repetition) and from completion (you can complete without caring about excellence). The intrinsic standard of workmanship." },
+  "M5": { name:"M5: Security and Stability", tag:"meaning", db:"job_stability, benefits_typical", what:"'I have a reliable livelihood that lets me take care of my people.' Predictability, steady income, benefits, job security.", why:"Matching a stability-driven person to a high-upside, high-volatility career path would be a bad match even if all conditions dimensions line up." },
+  "PA": { name:"Place Attachment and Mobility", tag:"place", db:"relocation_flexibility, travel_preference, travel_is_temporary", what:"Hard constraints on location, relocation, and travel. These narrow the career pool before dimension scoring begins.", why:"These are filters, not scores. A local-only user with perfect dimension scores for wind turbine tech still cannot be matched to that career if it requires extended travel." },
+};
+
+let currentSection = 0;
+let selectedQ = null;
+
+function init() {
+  const nav = document.getElementById('sectionNav');
+  const container = document.getElementById('sectionsContainer');
+
+  SECTIONS.forEach((sec, si) => {
+    // Nav button
+    const btn = document.createElement('button');
+    btn.className = 'section-btn' + (si === 0 ? ' active' : '');
+    btn.textContent = sec.title.split(':')[0] || sec.title;
+    btn.onclick = () => goToSection(si);
+    btn.id = 'navBtn' + si;
+    nav.appendChild(btn);
+
+    // Section block
+    const block = document.createElement('div');
+    block.className = 'section-block' + (si === 0 ? ' active' : '');
+    block.id = 'section' + si;
+
+    let html = '<div class="section-title">' + sec.title + '</div>';
+    html += '<div class="section-desc">' + sec.desc + '</div>';
+
+    if (sec.type === 'likert') {
+      sec.questions.forEach((q, qi) => {
+        html += '<div class="question-card" onclick="selectQuestion(' + si + ',' + qi + ',this)" data-dim="' + q.dim + '">';
+        html += '<div class="question-id">' + q.id;
+        
+        
+        html += '</div>';
+        html += '<div class="question-text">' + q.text + '</div>';
+        html += '<div class="likert-row">';
+        html += '<div class="likert-anchor left">' + q.low + '</div>';
+        html += '<div class="likert-dots">';
+        for (let d = 1; d <= 5; d++) {
+          html += '<div style="text-align:center"><div class="likert-dot" onclick="event.stopPropagation();this.parentElement.parentElement.querySelectorAll(\'.likert-dot\').forEach(x=>x.classList.remove(\'filled\'));this.classList.add(\'filled\')"></div><div class="likert-num">' + d + '</div></div>';
+        }
+        html += '</div>';
+        html += '<div class="likert-anchor right">' + q.high + '</div>';
+        html += '</div></div>';
+      });
+    } else if (sec.type === 'scenario') {
+      sec.questions.forEach((q, qi) => {
+        html += '<div class="question-card" onclick="selectQuestion(' + si + ',' + qi + ',this)" data-dim="MEANING">';
+        html += '<div class="question-id">' + q.id + '</div>';
+        html += '<div class="scenario-stem">' + q.text + '</div>';
+        html += '<div class="scenario-prompt">' + q.prompt + '</div>';
+        q.options.forEach(opt => {
+          html += '<div class="scenario-option" onclick="event.stopPropagation();this.parentElement.querySelectorAll(\'.scenario-option\').forEach(x=>x.classList.remove(\'chosen\'));this.classList.add(\'chosen\')">';
+          html += '<span class="option-letter">(' + opt.letter + ')</span>';
+          html += '<span class="option-text">' + opt.text + '</span>';
+          html += '</div>';
+        });
+        html += '</div>';
+      });
+    } else if (sec.type === 'forced-choice') {
+      sec.questions.forEach((q, qi) => {
+        html += '<div class="question-card" onclick="selectQuestion(' + si + ',' + qi + ',this)" data-dim="MEANING">';
+        html += '<div class="question-id">' + q.id + '</div>';
+        html += '<div class="question-text">' + q.prompt + '</div>';
+        html += '<div class="fc-pair">';
+        html += '<div class="fc-choice" onclick="event.stopPropagation();this.parentElement.querySelectorAll(\'.fc-choice\').forEach(x=>x.classList.remove(\'picked\'));this.classList.add(\'picked\')">';
+        html += '<div class="fc-label">A</div><div class="fc-text">' + q.a + '</div></div>';
+        html += '<div class="fc-choice" onclick="event.stopPropagation();this.parentElement.querySelectorAll(\'.fc-choice\').forEach(x=>x.classList.remove(\'picked\'));this.classList.add(\'picked\')">';
+        html += '<div class="fc-label">B</div><div class="fc-text">' + q.b + '</div></div>';
+        html += '</div></div>';
+      });
+    } else if (sec.type === 'ranking') {
+      sec.questions.forEach((q, qi) => {
+        html += '<div class="question-card" onclick="selectQuestion(' + si + ',' + qi + ',this)" data-dim="MEANING">';
+        html += '<div class="question-id">' + q.id + '</div>';
+        html += '<div class="question-text">' + q.prompt + '</div>';
+        html += '<div id="rankList">';
+        q.items.forEach((item, ii) => {
+          html += '<div class="rank-item" data-idx="' + ii + '">';
+          html += '<div class="rank-num">' + (ii+1) + '</div>';
+          html += '<div class="rank-text">' + item.text + '</div>';
+          html += '<div class="rank-arrows"><button onclick="event.stopPropagation();moveRank(' + ii + ',-1)">&#9650;</button><button onclick="event.stopPropagation();moveRank(' + ii + ',1)">&#9660;</button></div>';
+          html += '</div>';
+        });
+        html += '</div></div>';
+      });
+    } else if (sec.type === 'place') {
+      sec.questions.forEach((q, qi) => {
+        html += '<div class="question-card" onclick="selectQuestion(' + si + ',' + qi + ',this)" data-dim="PA">';
+        html += '<div class="question-id">' + q.id + '</div>';
+        html += '<div class="question-text">' + q.text + '</div>';
+        q.options.forEach((opt, oi) => {
+          html += '<div class="scenario-option" onclick="event.stopPropagation();this.parentElement.querySelectorAll(\'.scenario-option\').forEach(x=>x.classList.remove(\'chosen\'));this.classList.add(\'chosen\')">';
+          html += '<span class="option-letter">(' + String.fromCharCode(97+oi) + ')</span>';
+          html += '<span class="option-text">' + opt + '</span>';
+          html += '</div>';
+        });
+        html += '</div>';
+      });
+    } else if (sec.type === 'summary') {
+      html += '<div style="text-align:center;padding:40px 20px">';
+      html += '<div style="font-size:48px;margin-bottom:16px">&#10003;</div>';
+      html += '<div style="font-size:18px;font-weight:700;color:#1a1a2e;margin-bottom:8px">Assessment Complete</div>';
+      html += '<div style="font-size:14px;color:#6b7280;max-width:420px;margin:0 auto;line-height:1.6">This assessment covers approximately 70 items across multiple formats: self-rating scales, real-world scenarios, preference comparisons, a ranking exercise, and location questions. Your responses shape a durable career profile that improves over time.</div>';
+      html += '</div>';
+    }
+
+    block.innerHTML = html;
+    container.appendChild(block);
+  });
+  updateNav();
+}
+
+function goToSection(idx) {
+  currentSection = idx;
+  document.querySelectorAll('.section-block').forEach((b,i) => b.classList.toggle('active', i === idx));
+  updateNav();
+  document.getElementById('quizPanel').scrollTop = 0;
+  // Clear selection
+  document.querySelectorAll('.question-card').forEach(c => c.classList.remove('selected'));
+  showDefaultSidebar();
+}
+
+function navigate(dir) {
+  const next = currentSection + dir;
+  if (next >= 0 && next < SECTIONS.length) goToSection(next);
+}
+
+function updateNav() {
+  document.querySelectorAll('.section-btn').forEach((b,i) => {
+    b.classList.toggle('active', i === currentSection);
+  });
+  document.getElementById('prevBtn').style.visibility = currentSection === 0 ? 'hidden' : 'visible';
+  document.getElementById('nextBtn').textContent = currentSection === SECTIONS.length - 1 ? 'Done' : 'Next Section';
+  document.getElementById('progressFill').style.width = Math.round(((currentSection + 1) / SECTIONS.length) * 100) + '%';
+  document.getElementById('progressText').textContent = 'Section ' + (currentSection + 1) + ' of ' + SECTIONS.length;
+}
+
+function selectQuestion(si, qi, el) {
+  document.querySelectorAll('.question-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+
+  const sec = SECTIONS[si];
+  const q = sec.questions[qi];
+  let dim = null;
+
+  if (sec.type === 'likert' && q.dim) dim = q.dim;
+  else if (sec.type === 'place') dim = 'PA';
+  else if (sec.type === 'scenario') showScenarioSidebar(q); 
+  else if (sec.type === 'forced-choice') showFCSidebar(q);
+  else if (sec.type === 'ranking') showRankingSidebar();
+
+  if (dim && DIM_INFO[dim]) showDimSidebar(dim, q);
+}
+
+function showDimSidebar(dimKey, q) {
+  const d = DIM_INFO[dimKey];
+  const tagClass = d.tag === 'conditions' ? 'tag-conditions' : d.tag === 'meaning' ? 'tag-meaning' : 'tag-place';
+  let html = '<div class="sidebar-dim-name">' + d.name + '</div>';
+  html += '<div style="margin-bottom:14px"><span class="sidebar-tag ' + tagClass + '">' + d.tag.toUpperCase() + '</span></div>';
+  html += '<div class="sidebar-section"><h4>What It Measures</h4><p>' + d.what + '</p></div>';
+  html += '<div class="sidebar-section"><h4>Why It Matters for Matching</h4><p>' + d.why + '</p></div>';
+
+  if (q && q.reverse) {
+    html += '<div class="sidebar-section"><h4>Scoring Note</h4><p style="color:#ef4444">This question is <strong>reverse-coded</strong>. Subtract from 6 before averaging. A high response on this question maps to a LOW dimension score.</p></div>';
+  }
+  if (q && q.axis) {
+    html += '<div class="sidebar-section"><h4>Sub-Axis</h4><p>This item measures the <strong>' + q.axis + '</strong> axis of People Centrality. Item-level axis tags are stored alongside raw responses for the Digital Mentor and factor analysis.</p></div>';
+  }
+
+  if (d.low) {
+    html += '<div class="sidebar-section"><h4>Scoring Rubric</h4>';
+    html += '<div class="sidebar-rubric">';
+    html += '<div class="rubric-band rubric-low"><span class="rubric-label">Low (1-2):</span> ' + d.low + '</div>';
+    html += '<div class="rubric-band rubric-mid"><span class="rubric-label">Mid (2.5-3.5):</span> ' + d.mid + '</div>';
+    html += '<div class="rubric-band rubric-high"><span class="rubric-label">High (4-5):</span> ' + d.high + '</div>';
+    html += '</div></div>';
+  }
+
+  
+  document.getElementById('sidebarContent').innerHTML = html;
+}
+
+function showScenarioSidebar(q) {
+  let html = '<div class="sidebar-dim-name">Meaning/Motivation Scenario</div>';
+  html += '<div style="margin-bottom:14px"><span class="sidebar-tag tag-meaning">MEANING MODULE</span></div>';
+  html += '<div class="sidebar-section"><h4>What It Measures</h4><p>Each response option maps to a meaning construct. Across all scenarios, the frequency of each construct selected produces a priority ranking.</p></div>';
+  html += '<div class="sidebar-section"><h4>How It Works</h4><p>Scenario-based items engage narrative processing instead of scale judgment. They capture relative priority directly, are harder to game, and produce more discriminating data than Likert scales for motivation measurement.</p></div>';
+  html += '<div class="sidebar-section"><h4>Options Map To</h4>';
+  q.options.forEach(opt => {
+    html += '<div style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.05)"><span style="color:#E8792B;font-weight:600">(' + opt.letter + ')</span> ' + opt.tag + '</div>';
+  });
+  html += '</div>';
+  html += '<div class="sidebar-section"><h4>Scoring</h4><p>Count selections per construct across all scenarios. This produces ordinal frequency data, not a 0-1 scale. The ranking is cross-validated against forced-choice pairs and the ranking exercise.</p></div>';
+  document.getElementById('sidebarContent').innerHTML = html;
+}
+
+function showFCSidebar(q) {
+  let html = '<div class="sidebar-dim-name">Forced-Choice Pair</div>';
+  html += '<div style="margin-bottom:14px"><span class="sidebar-tag tag-meaning">MEANING MODULE</span></div>';
+  html += '<div class="sidebar-section"><h4>What It Measures</h4><p>Head-to-head comparison between two meaning constructs. With 5 constructs and 10 pairs, each construct appears in exactly 4 comparisons, producing a complete pairwise dominance matrix.</p></div>';
+  html += '<div class="sidebar-section"><h4>This Pair</h4>';
+  html += '<div style="padding:8px 0"><span style="color:#E8792B;font-weight:600">A:</span> ' + q.tagA + '</div>';
+  html += '<div style="padding:8px 0"><span style="color:#E8792B;font-weight:600">B:</span> ' + q.tagB + '</div>';
+  html += '</div>';
+  html += '<div class="sidebar-section"><h4>Why Forced Choice</h4><p>Asking "how much do you value helping people?" on a 1-5 scale produces ceiling effects. Asking "which matters more: helping someone or seeing a finished product?" captures relative priority directly and is harder to game.</p></div>';
+  html += '<div class="sidebar-section"><h4>Scoring</h4><p>Record which construct wins each pair. Count wins per construct across all 10 pairs. Ties are possible and informative. Store the full pairwise matrix for research analysis.</p></div>';
+  document.getElementById('sidebarContent').innerHTML = html;
+}
+
+function showRankingSidebar() {
+  let html = '<div class="sidebar-dim-name">Ranking Exercise (Capstone)</div>';
+  html += '<div style="margin-bottom:14px"><span class="sidebar-tag tag-meaning">MEANING MODULE</span></div>';
+  html += '<div class="sidebar-section"><h4>What It Measures</h4><p>Captures the full preference ordering of all 5 meaning constructs in a single interaction. This is the capstone for the meaning module.</p></div>';
+  html += '<div class="sidebar-section"><h4>How It Scores</h4><p>Record the full rank vector. Assign rank scores (1st = 5 points, 2nd = 4, 3rd = 3, 4th = 2, 5th = 1). Cross-validated against scenario and forced-choice results. If all three formats agree on top-2, confidence is high. If they disagree, the Digital Mentor probes in conversation.</p></div>';
+  html += '<div class="sidebar-section"><h4>Composite Weight Vector</h4><p>1st-ranked: 1.0 weight, 2nd: 0.75, 3rd: 0.50, 4th: 0.25, 5th: 0.10. These weights modulate meaning-attribute contributions to the total match score.</p></div>';
+  document.getElementById('sidebarContent').innerHTML = html;
+}
+
+function showDefaultSidebar() {
+  document.getElementById('sidebarContent').innerHTML = '<div class="sidebar-empty"><div class="icon">&#9776;</div><p>Select a question on the left to see its dimension, scoring logic, and how it maps to career matching.</p></div>';
+}
+
+function moveRank(idx, dir) {
+  const list = document.getElementById('rankList');
+  if (!list) return;
+  const items = Array.from(list.children);
+  const newIdx = idx + dir;
+  if (newIdx < 0 || newIdx >= items.length) return;
+  if (dir === -1) list.insertBefore(items[idx], items[newIdx]);
+  else list.insertBefore(items[newIdx], items[idx]);
+  // Re-number
+  Array.from(list.children).forEach((item, i) => {
+    item.querySelector('.rank-num').textContent = i + 1;
+    const arrows = item.querySelectorAll('button');
+    arrows[0].setAttribute('onclick', 'event.stopPropagation();moveRank(' + i + ',-1)');
+    arrows[1].setAttribute('onclick', 'event.stopPropagation();moveRank(' + i + ',1)');
+    item.dataset.idx = i;
+  });
+}
+
+init();
+</script>
+</body>
+</html>
